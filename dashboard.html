@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Porsche Sales Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body {
+        font-family: 'Helvetica Neue', sans-serif;
+        background-color: #0d0d0d;
+        color: #fff;
+        margin: 0;
+    }
+
+    header {
+        padding: 20px;
+        font-size: 24px;
+        letter-spacing: 2px;
+        background: #000;
+        border-bottom: 1px solid #333;
+    }
+
+    .container {
+        display: flex;
+    }
+
+    .sidebar {
+        width: 250px;
+        background: #111;
+        padding: 20px;
+        border-right: 1px solid #333;
+    }
+
+    select {
+        width: 100%;
+        margin-bottom: 15px;
+        padding: 8px;
+        background: #000;
+        color: #fff;
+        border: 1px solid #444;
+    }
+
+    .content {
+        flex: 1;
+        padding: 20px;
+    }
+
+    canvas {
+        background: #111;
+        padding: 10px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    .insights {
+        background: #111;
+        padding: 15px;
+        border-radius: 10px;
+        border: 1px solid #333;
+    }
+</style>
+</head>
+
+<body>
+
+<header>PORSCHE SALES ANALYTICS</header>
+
+<div class="container">
+
+    <!-- FILTROS -->
+    <div class="sidebar">
+        <h3>Filtros</h3>
+
+        <select id="modelFilter"></select>
+        <select id="yearFilter"></select>
+        <select id="cityFilter"></select>
+        <select id="payFilter"></select>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="content">
+        <canvas id="chartCity"></canvas>
+        <canvas id="chartYear"></canvas>
+
+        <div class="insights" id="insights"></div>
+    </div>
+
+</div>
+
+<script>
+
+// ===== DADOS (substitua pelo seu Excel depois) =====
+let data = [
+    {model:"911", year:2024, city:"São Paulo", pay:"Cash"},
+    {model:"Cayenne", year:2023, city:"Rio", pay:"Financing"},
+    {model:"Macan", year:2024, city:"São Paulo", pay:"Cash"},
+    {model:"911", year:2022, city:"Curitiba", pay:"Lease"},
+    {model:"Macan", year:2023, city:"Rio", pay:"Cash"},
+    {model:"Cayenne", year:2024, city:"São Paulo", pay:"Financing"},
+];
+
+// ===== FILTROS =====
+const filters = ["model","year","city","pay"];
+filters.forEach(f => {
+    let select = document.getElementById(f+"Filter");
+    let values = [...new Set(data.map(d => d[f]))];
+
+    select.innerHTML = `<option value="">Todos</option>` +
+        values.map(v => `<option>${v}</option>`).join("");
+
+    select.addEventListener("change", updateDashboard);
+});
+
+// ===== FILTRAR =====
+function getFilteredData() {
+    return data.filter(d => {
+        return (!modelFilter.value || d.model == modelFilter.value) &&
+               (!yearFilter.value || d.year == yearFilter.value) &&
+               (!cityFilter.value || d.city == cityFilter.value) &&
+               (!payFilter.value || d.pay == payFilter.value);
+    });
+}
+
+// ===== GRÁFICOS =====
+let chartCity = new Chart(document.getElementById("chartCity"), {
+    type: 'bar',
+    data: {labels: [], datasets: [{label:"Vendas por Cidade", data: []}]}
+});
+
+let chartYear = new Chart(document.getElementById("chartYear"), {
+    type: 'line',
+    data: {labels: [], datasets: [{label:"Model Year mais vendido", data: []}]}
+});
+
+// ===== ATUALIZAR DASHBOARD =====
+function updateDashboard() {
+
+    let filtered = getFilteredData();
+
+    // AGRUPAR POR CIDADE
+    let cityData = {};
+    filtered.forEach(d => {
+        cityData[d.city] = (cityData[d.city] || 0) + 1;
+    });
+
+    chartCity.data.labels = Object.keys(cityData);
+    chartCity.data.datasets[0].data = Object.values(cityData);
+    chartCity.update();
+
+    // AGRUPAR POR ANO
+    let yearData = {};
+    filtered.forEach(d => {
+        yearData[d.year] = (yearData[d.year] || 0) + 1;
+    });
+
+    chartYear.data.labels = Object.keys(yearData);
+    chartYear.data.datasets[0].data = Object.values(yearData);
+    chartYear.update();
+
+    // ===== INSIGHTS AUTOMÁTICOS =====
+    let topCity = Object.keys(cityData).reduce((a,b)=> cityData[a]>cityData[b]?a:b, "");
+    let topYear = Object.keys(yearData).reduce((a,b)=> yearData[a]>yearData[b]?a:b, "");
+
+    document.getElementById("insights").innerHTML = `
+        <h3>Insights Inteligentes</h3>
+        <p>🏆 Cidade com mais vendas: <b>${topCity}</b></p>
+        <p>🚗 Ano mais vendido: <b>${topYear}</b></p>
+        <p>🔥 Tendência: modelos esportivos dominam grandes centros urbanos.</p>
+    `;
+}
+
+// INIT
+updateDashboard();
+
+</script>
+
+</body>
+</html>
